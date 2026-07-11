@@ -1,0 +1,85 @@
+# @crate_name@ — see AGENTS.md for the architecture doctrine.
+#
+# Philosophy:
+#   * The ENGINE (the library) stays dependency-lean. A `--no-default-features`
+#     build compiles the core with no external crates — that is the portability
+#     gate enforced by scripts/check-policy.sh and the CI `no-default` step.
+#   * Feature-gated adapters (CLI, etc.) may pull small, audited crates. Any new
+#     dependency needs a written justification and a cargo-tree proof.
+[package]
+name = "@crate_name@"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+default-run = "@bin_name@"
+license = "MIT"
+description = "@description@"
+readme = "README.md"
+repository = "@repo_url@"
+homepage = "@repo_url@"
+authors = ["@author@"]
+# Keep generated/local-only artifacts out of the published crate.
+exclude = [
+    ".beads/**",
+    "/tests/artifacts/**",
+]
+
+[lib]
+name = "@crate_name@"
+path = "src/lib.rs"
+
+# The binary builds from a thin shim (src/bin/@bin_name@.rs) so no source file is
+# shared across build targets. It is gated behind the default `cli` feature so
+# the core library can be checked with --no-default-features.
+[[bin]]
+name = "@bin_name@"
+path = "src/bin/@bin_name@.rs"
+required-features = ["cli"]
+
+[[bin]]
+name = "@crate_name@"
+path = "src/main.rs"
+required-features = ["cli"]
+
+[features]
+default = ["cli"]
+# CLI surface only. The engine library never depends on CLI-only concerns.
+# This scaffold hand-rolls argument parsing with std, so `cli` adds no external
+# crate; wire `dep:clap` (or your parser) here if you outgrow that.
+cli = []
+
+[dependencies]
+# The default build's dependency graph. Keep it lean; justify every addition.
+# clap = { version = "4.5", features = ["derive"], optional = true }
+
+[lints.rust]
+# `unsafe` is forbidden project-wide. Removing this is an architecture decision.
+unsafe_code = "forbid"
+
+[lints.clippy]
+# Fail loudly instead of papering over bugs. These make sloppy code a build
+# error, which is exactly what you want an AI agent held to.
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+dbg_macro = "deny"
+
+# Size- and speed-optimized release.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+# Profiling build: keep symbols/frame pointers so samplers can attribute frames.
+# NEVER profile the size-stripped `release` profile.
+[profile.release-perf]
+inherits = "release"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+strip = false
+panic = "unwind"

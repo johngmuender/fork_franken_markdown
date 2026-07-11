@@ -1,0 +1,95 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    name: Rust quality gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Check all native targets
+        run: cargo check --all-targets
+
+      - name: Check dependency-lean core (portability gate)
+        run: cargo check --no-default-features --lib
+
+      - name: Dependency & safety policy
+        run: scripts/check-policy.sh
+
+      - name: Deterministic output
+        run: scripts/check-determinism.sh
+
+      - name: Claim discipline (README <-> capabilities)
+        run: scripts/check-claim-discipline.sh --self-test
+
+      - name: No undocumented test doubles
+        run: scripts/check-test-doubles.sh
+
+      - name: E2E harness self-test
+        run: scripts/e2e/lib.sh --self-test
+
+      - name: Test
+        run: cargo test
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+  e2e:
+    name: E2E suite (run-all)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Run the full e2e suite
+        run: scripts/e2e/run-all.sh ci
+
+  platform-check:
+    name: Cross-platform check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - macos-latest
+          - windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Check all native targets
+        run: cargo check --all-targets
+      - name: Test
+        run: cargo test
+
+  # --- Optional ratcheted-floor jobs -----------------------------------------
+  # Uncomment once you add the corresponding gate. Each is a "floor that can only
+  # rise" (see AGENTS.md). Wire the tool install + the --check invocation.
+  #
+  # coverage:
+  #   name: Coverage floor (ratcheted)
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - run: rustup component add llvm-tools-preview
+  #     - run: cargo install cargo-llvm-cov --locked
+  #     - run: scripts/coverage.sh --check ci   # fails if coverage drops below the floor
+  #
+  # mutation:
+  #   name: Mutation testing (ratcheted survivor ceiling)
+  #   runs-on: ubuntu-latest
+  #   steps:
+  #     - uses: actions/checkout@v4
+  #     - run: cargo install cargo-mutants --locked
+  #     - run: scripts/mutation.sh ci          # fails if surviving mutants rise above the ceiling

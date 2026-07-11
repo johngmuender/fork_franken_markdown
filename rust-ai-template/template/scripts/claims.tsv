@@ -1,0 +1,13 @@
+# Claim-discipline registry. One row per marketed capability.
+# Columns (tab-separated):
+#   label            human label
+#   readme_pattern   a substring that, if present in README.md, means the claim IS made
+#   capability_key   the key under `capabilities --json` .features that backs the claim
+#   expected_substr  the capability value must CONTAIN this (proves the tool agrees)
+#   proof_path       a repo file (gate script or test) that proves the capability
+# A row is enforced ONLY when its readme_pattern is present in the README, so the
+# registry never forces a claim the README does not actually make. Add a row when
+# you add a marketed capability; delete these examples once you have real ones.
+label	readme_pattern	capability_key	expected_substr	proof_path
+core_engine	core engine	core	available	tests/cli_contract.rs
+cli_contract	machine-readable contract	cli	available	scripts/e2e/run-all.sh

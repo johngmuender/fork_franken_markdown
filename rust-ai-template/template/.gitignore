@@ -1,0 +1,39 @@
+# Rust build artifacts
+/target
+**/*.rs.bk
+*.pdb
+
+# Local env / secrets (never commit)
+.env
+.env.*
+!.env.example
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Local scratch
+/scratch
+*.tmp
+*.tmp.*
+
+# Beads local DB (the JSONL is tracked; the SQLite DB is local)
+.beads/*.db
+.beads/*.db-*
+.bv/
+
+# Generated test/proof artifacts. Canonical committed evidence lives at the
+# top level of each suite (e.g. tests/artifacts/coverage/baseline.md); every
+# per-run subdirectory below is regenerable scratch and is ignored to keep
+# `git status` meaningful and releases clean.
+tests/artifacts/*/*/
+tests/artifacts/claims/
+tests/artifacts/cli/
+tests/artifacts/e2e/
+tests/artifacts/coverage/*/
+tests/artifacts/mutation/
+
+# Stray render/output written to a file literally named "-" (a `--out -` slip)
+/-

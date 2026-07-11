@@ -1,0 +1,9 @@
+# Pinned toolchain so every contributor and CI runner builds identically.
+#
+# Stable by default — every gate in this template (fmt, clippy, tests, policy,
+# determinism, e2e) runs on stable. Switch the channel to "nightly" ONLY if you
+# enable the optional branch-coverage gate (cargo-llvm-cov --branch) or another
+# unstable feature; see docs/TESTING.md and .github/workflows/ci.yml.
+[toolchain]
+channel = "stable"
+components = ["clippy", "rustfmt"]
